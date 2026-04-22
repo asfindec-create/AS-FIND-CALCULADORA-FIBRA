@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AS FIND - Dosificador Twist</title>
+    <style>
+        body { 
+            font-family: -apple-system, system-ui, sans-serif; 
+            background: #f0f4f8 url('LOGO AS FIND.png') no-repeat center center fixed;
+            background-size: 80%;
+            margin: 0; padding: 15px; color: #333; 
+        }
+        .overlay { background-color: rgba(255, 255, 255, 0.92); position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; }
+        .card { background: rgba(255,255,255,0.95); padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 450px; margin: 0 auto 20px auto; border-top: 4px solid #104c7a; }
+        
+        .header-brand { text-align: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 15px; }
+        .header-brand h1 { margin: 0; color: #104c7a; font-size: 28px; font-weight: 900; letter-spacing: 1px; }
+        .header-brand p { margin: 5px 0 0 0; color: #64748b; font-size: 12px; text-transform: uppercase; letter-spacing: 2px; }
+        
+        h2 { color: #104c7a; font-size: 16px; margin-top: 10px; margin-bottom: 15px; }
+        label { display: block; font-weight: 800; margin-top: 15px; font-size: 12px; color: #104c7a; text-transform: uppercase; }
+        
+        select { width: 100%; padding: 12px 10px; border: 1px solid #cbd5e0; border-radius: 8px; margin-top: 5px; font-size: 14px; box-sizing: border-box; background-color: #f8fafc; color: #1e293b; font-weight: 600; }
+        input[type="number"] { width: 100%; padding: 12px; border: 1px solid #cbd5e0; border-radius: 8px; margin-top: 5px; font-size: 16px; box-sizing: border-box; background-color: #f8fafc; }
+        input[type="range"] { width: 100%; margin: 10px 0; accent-color: #1a73e8; }
+        .val-row { display: flex; justify-content: space-between; font-weight: 800; color: #1a73e8; font-size: 14px; }
+        
+        .radio-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .radio-toolbar input[type="radio"] { display: none; }
+        .radio-toolbar label { 
+            display: inline-block; background-color: #f1f5f9; padding: 10px 0; width: 31%; 
+            text-align: center; font-size: 14px; border-radius: 6px; border: 1px solid #cbd5e0; 
+            cursor: pointer; color: #334155; font-weight: 700; margin: 0; text-transform: none;
+        }
+        .radio-toolbar input[type="radio"]:checked + label { background-color: #104c7a; color: white; border-color: #104c7a; }
+
+        .res-box { background: #f8fafc; border-left: 5px solid #1a73e8; padding: 15px; margin-top: 20px; border-radius: 8px; }
+        .res-item { margin-bottom: 12px; }
+        .res-label { font-size: 10px; text-transform: uppercase; color: #64748b; font-weight: 800; display: block; }
+        .res-val { font-size: 24px; font-weight: 900; color: #1e293b; }
+        .dosis-edit { color: #1a73e8; border-bottom: 2px dashed #cbd5e0; cursor: pointer; }
+        
+        .econ-box { background: #effaf3; border-left: 5px solid #22c55e; padding: 15px; margin-top: 10px; border-radius: 8px; }
+        .econ-grid { display: flex; justify-content: space-between; margin-top: 10px; }
+        .econ-item { text-align: center; width: 48%; }
+        .malla-label { color: #d97706; font-weight: 900; font-size: 15px; margin-top: 3px; display: block;}
+        .detalle-oculto { font-size: 9px; color: #ef4444; font-weight: 700; display: block; margin-top: 4px; line-height: 1.3; }
+        .aviso-iva { text-align: center; font-size: 10px; font-weight: 800; color: #94a3b8; margin-top: 10px; }
+    </style>
+</head>
+<body>
+<div class="overlay"></div>
+
+<div class="card">
+    <div class="header-brand">
+        <h1>AS FIND</h1>
+        <p>"Solución bajo la manga"</p>
+    </div>
+
+    <h2>1. Parámetros de Obra</h2>
+    
+    <label>Aplicación Típica de la Obra:</label>
+    <select id="uso" onchange="cargarPerfil()">
+        <option value="0">Aceras / Camineras Peatonales (Tránsito muy ligero)</option>
+        <option value="1">Contrapisos Residenciales (Garajes ligeros, interiores)</option>
+        <option value="2">Comercial Medio (Plazas comerciales, parqueos)</option>
+        <option value="3" selected>Industrial Liviano (Bodegas, montacargas ligeros)</option>
+        <option value="4">Industrial Medio / Pesado (Tráfico continuo, racks)</option>
+        <option value="5">Patios de Maniobras / Vías (Tráilers, carga pesada)</option>
+        <option value="6">Extrapesado / Puertos (Cargas extremas puntuales)</option>
+    </select>
+
+    <label>Superficie (m²):</label>
+    <input type="number" id="m2" value="100" oninput="recalcular()">
+
+    <label>Resistencia f'c (kg/cm²):</label>
+    <div class="radio-toolbar">
+        <input type="radio" id="fc180" name="fc" value="180" onchange="alCambiarFc()"> <label for="fc180">180</label>
+        <input type="radio" id="fc210" name="fc" value="210" onchange="alCambiarFc()"> <label for="fc210">210</label>
+        <input type="radio" id="fc240" name="fc" value="240" onchange="alCambiarFc()" checked> <label for="fc240">240</label>
+        <input type="radio" id="fc280" name="fc" value="280" onchange="alCambiarFc()"> <label for="fc280">280</label>
+        <input type="radio" id="fc300" name="fc" value="300" onchange="alCambiarFc()"> <label for="fc300">300</label>
+        <input type="radio" id="fc350" name="fc" value="350" onchange="alCambiarFc()"> <label for="fc350">350</label>
+    </div>
+
+    <label>Espesor (cm):</label>
+    <input type="range" id="esp" min="8" max="30" step="1" oninput="recalcular()">
+    <div class="val-row"><span></span><span id="espTxt">15 cm</span></div>
+
+    <div class="res-box">
+        <div class="res-item">
+            <span class="res-label">Dosis Twist Sugerida</span>
+            <span class="res-val dosis-edit" id="dosisVal" onclick="editarDosis()">2.5</span> <span style="font-weight:700">kg/m³</span>
+        </div>
+        <div class="res-item" style="display: flex; justify-content: space-between;">
+            <div>
+                <span class="res-label">Hormigón Total</span>
+                <span class="res-val" style="font-size: 18px;" id="m3Tot">15.0</span> <span style="font-size: 12px;">m³</span>
+            </div>
+            <div style="text-align: right;">
+                <span class="res-label">Fibra Necesaria</span>
+                <span class="res-val" style="color: #1a73e8; font-size: 18px;" id="kgTot">37.5</span> <span style="font-size: 12px;">kg</span>
+            </div>
+        </div>
+        <div class="res-item" style="margin-top: 15px; border-top: 1px solid #cbd5e0; padding-top: 10px;">
+            <span class="res-label">Diseño de Malla que se Elimina:</span>
+            <span class="malla-label" id="mallaTxt">Varilla 6mm @ 10x10 cm</span>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>2. Ahorro y Comparativa (Sin IVA)</h2>
+    
+    <div class="econ-box">
+        <div class="econ-grid">
+            <div class="econ-item">
+                <span class="res-label">Acero Instalado</span>
+                <span class="res-val" style="color: #ef4444; font-size: 20px;" id="costoAcero">$0.00</span>
+                <span class="detalle-oculto" id="detalleMO">Incluye 10% de traslape<br>+ $2.00 M.O. / m²</span>
+            </div>
+            <div class="econ-item">
+                <span class="res-label">Inversión Twist</span>
+                <span class="res-val" style="color: #22c55e; font-size: 20px;" id="costoTwist">$0.00</span>
+                <span class="detalle-oculto" style="color: #166534;">Ahorro del 100%<br>en Mano de Obra</span>
+            </div>
+        </div>
+        <div style="text-align: center; margin-top: 15px; border-top: 1px solid #dcfce7; padding-top: 15px;">
+            <span class="res-label" style="font-size: 12px;" id="textoAhorro">Ahorro Estimado con Twist</span>
+            <span class="res-val" style="font-size: 34px; color: #166534;" id="ahorro">---</span>
+        </div>
+    </div>
+    <div class="aviso-iva">* TODOS LOS VALORES MOSTRADOS SON SIN IVA *</div>
+</div>
+
+<script>
+    // Matriz de proyectos sólida y definitiva
+    const matriz = [
+        { e: 10, f: 180, d: 1.5, m: "Varilla 5mm @ 15x15 cm", c: 2.50 }, // 0
+        { e: 12, f: 210, d: 1.8, m: "Varilla 5mm @ 15x15 cm", c: 2.50 }, // 1
+        { e: 15, f: 210, d: 2.0, m: "Varilla 6mm @ 15x15 cm", c: 4.20 }, // 2
+        { e: 15, f: 240, d: 2.5, m: "Varilla 6mm @ 10x10 cm", c: 5.50 }, // 3
+        { e: 20, f: 280, d: 3.0, m: "Varilla 8mm @ 15x15 cm", c: 6.80 }, // 4
+        { e: 22, f: 300, d: 3.5, m: "Varilla 8mm @ 10x10 cm", c: 10.50 }, // 5
+        { e: 25, f: 350, d: 4.5, m: "Doble Malla 6mm @ 10x10 cm", c: 11.00 } // 6
+    ];
+
+    function cargarPerfil() {
+        let i = document.getElementById('uso').value;
+        let p = matriz[i];
+        document.getElementById('esp').value = p.e;
+        
+        let radios = document.getElementsByName('fc');
+        for(let r of radios){
+            if(parseInt(r.value) === p.f) r.checked = true;
+        }
+        recalcular();
+    }
+
+    function alCambiarFc() {
+        let f = 240;
+        let radios = document.getElementsByName('fc');
+        for(let r of radios){ if(r.checked) f = parseInt(r.value); }
+        
+        let select = document.getElementById('uso');
+        let currentP = matriz[select.value];
+        
+        if (currentP.f !== f) {
+            if (f === 180) select.value = "0";
+            else if (f === 210) select.value = "2"; 
+            else if (f === 240) select.value = "3";
+            else if (f === 280) select.value = "4";
+            else if (f === 300) select.value = "5"; 
+            else if (f === 350) select.value = "6"; 
+        }
+        
+        document.getElementById('esp').value = matriz[select.value].e;
+        recalcular();
+    }
+
+    function recalcular() {
+        let i = document.getElementById('uso').value;
+        let p = matriz[i]; 
+        
+        let m2 = parseFloat(document.getElementById('m2').value) || 0;
+        let e = parseInt(document.getElementById('esp').value);
+        document.getElementById('espTxt').innerText = e + " cm";
+
+        let dosis = p.d + ((e - p.e)/2 * 0.1);
+        if (dosis < 1.0) dosis = 1.0;
+        
+        document.getElementById('dosisVal').innerText = dosis.toFixed(1);
+
+        calcularTotales(dosis, m2, e, p);
+    }
+
+    // Cálculo blindado: todas las variables matemáticas están contenidas aquí dentro
+    function calcularTotales(dosis, m2, e, p) {
+        // Aseguramos el precio de tu fibra
+        let PRECIO_FIBRA = 14.23;
+
+        let m3 = m2 * (e / 100);
+        let kg = m3 * dosis;
+        
+        document.getElementById('m3Tot').innerText = m3.toFixed(1);
+        document.getElementById('kgTot').innerText = kg.toFixed(1);
+
+        let mallaTexto = p.m;
+        document.getElementById('mallaTxt').innerText = mallaTexto;
+
+        // Método universal (indexOf) a prueba de teléfonos antiguos o fallos de navegador
+        let manoDeObra = (mallaTexto.indexOf("Doble") !== -1) ? 4.00 : 2.00;
+        document.getElementById('detalleMO').innerHTML = "Incluye 10% de traslape<br>+ $" + manoDeObra.toFixed(2) + " M.O. / m²";
+
+        let costoBaseAcero = p.c || 0;
+        let cAceroInstaladoPorM2 = (costoBaseAcero * 1.10) + manoDeObra;
+        let cAceroTotal = m2 * cAceroInstaladoPorM2;
+        let cTwist = kg * PRECIO_FIBRA;
+        
+        document.getElementById('costoAcero').innerText = "$" + cAceroTotal.toFixed(2);
+        document.getElementById('costoTwist').innerText = "$" + cTwist.toFixed(2);
+        
+        let dif = cAceroTotal - cTwist;
+        let porcentaje = cAceroTotal > 0 ? (dif / cAceroTotal) * 100 : 0;
+
+        if (porcentaje >= 0) {
+            document.getElementById('ahorro').innerText = porcentaje.toFixed(1) + "%";
+            document.getElementById('textoAhorro').innerText = "Ahorro Estimado con Twist";
+            document.getElementById('ahorro').style.color = "#166534";
+        } else {
+            document.getElementById('ahorro').innerText = Math.abs(porcentaje).toFixed(1) + "%";
+            document.getElementById('textoAhorro').innerText = "Inversión Extra Requerida";
+            document.getElementById('ahorro').style.color = "#991b1b";
+        }
+    }
+
+    function editarDosis() {
+        let actual = document.getElementById('dosisVal').innerText;
+        let nueva = prompt("Editar dosificación manualmente (kg/m³):", actual);
+        if (nueva) {
+            let n = parseFloat(nueva.replace(',', '.'));
+            if (!isNaN(n)) {
+                document.getElementById('dosisVal').innerText = n.toFixed(1);
+                let m2 = parseFloat(document.getElementById('m2').value) || 0;
+                let e = parseInt(document.getElementById('esp').value);
+                let i = document.getElementById('uso').value;
+                calcularTotales(n, m2, e, matriz[i]);
+            }
+        }
+    }
+
+    window.onload = cargarPerfil;
+</script>
+</body>
+</html>
